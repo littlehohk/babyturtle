@@ -24,9 +24,13 @@ title:['Baby Red-eared Slider','紅耳龜寶寶'],subtitle:['BREST · virtual tu
 let lang='en';try{lang=localStorage.getItem('brest-web-lang')==='zh'?'zh':'en'}catch(e){}
 const tr=k=>(I[k]||[k,k])[lang==='zh'?1:0],clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),rand=(a,b)=>a+Math.random()*(b-a);
 let loc={name:'Sha Tin, Hong Kong',lat:22.38,lon:114.19,timezone:'Asia/Hong_Kong'};
-const fresh=()=>({layoutV2:1,h:2.5,b:2.5,hp:10,age:0,outside:26,water:23,thermal:0,light:false,dead:false,cause:'',hunger5:0,dayKey:'',fullDay:false,sleepToday:0,daylight:0,good:0,goodDay:'',time:Date.now(),weatherAt:0,t:{x:13,y:8.5,z:8.9,land:false,side:false,heading:0,sleep:false,dive:0,recovery:0,surface:false,sleepUntil:0,darkSince:0,wakeGraceUntil:0,napMask:0,lastNap:0,neckReach:4,feedStage:'',feedElapsed:0,postFeed:0,turning:false,turnDirection:0,swimRun:0,glideTime:0,glideStroke:0,paddleBurst:0}});
+const fresh=()=>({layoutV2:1,h:2.5,b:2.5,hp:10,age:0,outside:26,water:23,thermal:0,light:false,dead:false,cause:'',hunger5:0,dayKey:'',fullDay:false,sleepToday:0,daylight:0,good:0,goodDay:'',time:Date.now(),weatherAt:0,t:{x:13,y:8.5,z:8.9,land:false,side:false,heading:0,sleep:false,dive:0,recovery:0,surface:false,sleepUntil:0,darkSince:0,wakeGraceUntil:0,napMask:0,lastNap:0,neckReach:4,feedStage:'',feedElapsed:0,postFeed:0,turning:false,turnDirection:0,swimRun:0,glideTime:0,glideStroke:0,paddleBurst:0,sleepPose:0,sleepNeckFrom:4,sleepStrokeAt:0}});
 let s=fresh(),worms=[],lastSave=0,lastLight=0,framePrev=performance.now(),hover=null,touch=null,settings=false,target={x:11,y:8,z:8},wander=0,play=0,rest=0,weatherBusy=false,notice='',noticeUntil=0;
 try{const p=JSON.parse(localStorage.getItem('brest-browser-v1')||'null');if(p&&p.version===1&&p.state&&Number.isFinite(p.state.hp)&&Number.isFinite(p.state.age)&&p.state.t){s=p.state;loc=p.location||loc;if(!s.layoutV2){if(s.t.land){s.t.x=clamp(s.t.x+LAND-18,LAND+1.5,26.5);s.t.z=10;}s.layoutV2=1;}}}catch(e){}
+// Old saved games lack the sleep-transition fields: retain their finished pose.
+if(!Number.isFinite(s.t.sleepPose))s.t.sleepPose=s.t.sleep?1:0;
+if(!Number.isFinite(s.t.sleepNeckFrom))s.t.sleepNeckFrom=neckReach(s.t);
+if(!Number.isFinite(s.t.sleepStrokeAt))s.t.sleepStrokeAt=s.t.stroke||0;
 function save(){try{localStorage.setItem('brest-browser-v1',JSON.stringify({version:1,state:s,location:loc}));lastSave=Date.now();$('saveMsg').textContent=tr('saved')+' · '+new Date().toLocaleTimeString()}catch(e){$('saveMsg').textContent=tr('cannotSave')}}
 function alertBar(v){notice=v;noticeUntil=Date.now()+3500}
 function syncLang(){document.documentElement.lang=lang==='zh'?'zh-Hant':'en';$('langBtn').textContent=lang==='zh'?'English':'繁體中文';document.querySelectorAll('[data-i]').forEach(n=>n.textContent=tr(n.dataset.i));$('query').placeholder=lang==='zh'?'例如：香港沙田':'Sha Tin, Hong Kong';document.title=lang==='zh'?'紅耳龜寶寶 — BREST':'Baby Red-eared Slider — BREST';updateStats()}
@@ -47,8 +51,23 @@ function breathStep(dt){
   // breathing recovery immediately after waking on land.
   if(t.land){t.dive=0;t.recovery=0;t.surface=false;return}
   if(t.z>=9.2){if(t.dive>0){t.recovery=t.dive<=1200?5+5*clamp(t.dive/1200,0,1):t.dive<=3600?300:900;t.dive=0}t.recovery=Math.max(0,t.recovery-dt);t.surface=false;return}t.dive+=dt;let limit=t.sleep?10800:1200;if(t.dive>=limit-4)t.surface=true;if(t.surface){t.z=Math.min(9.2,t.z+9.2/4*dt);if(t.z>=9.2){t.recovery=t.dive<=1200?5+5*clamp(t.dive/1200,0,1):t.dive<=3600?300:900;t.dive=0;t.surface=false;t.sleep=false}}}
+// A new sleep starts from the actual awake body pose; its visual
+// transition runs in animation-frame time rather than simulating hours.
+const SLEEP_FOLD_SECONDS=3.6;
+function beginSleep(t){
+  if(t.sleep)return;
+  t.sleepNeckFrom=neckReach(t);
+  t.sleepStrokeAt=t.stroke||0;
+  t.sleepPose=0;
+  t.sleep=true;
+}
+function sleepBlend(t){
+  if(!t.sleep)return 0;
+  const x=clamp(Number.isFinite(t.sleepPose)?t.sleepPose:1,0,1);
+  return x*x*(3-2*x);
+}
 function schedule(now){const t=s.t,day=daylight(now),key=localDay(now);if(key!==s.dayKey){let old=s.dayKey;startDay(key,now);if(!old)s.fullDay=false}if(!day&&!s.light){if(!t.darkSince)t.darkSince=now}else t.darkSince=0;if(t.sleep&&now>=t.sleepUntil){t.sleep=false;t.sleepUntil=0}
-if(!day&&!s.light&&t.darkSince&&now-t.darkSince>=300000&&!t.sleep&&t.recovery<=0&&now>=(t.wakeGraceUntil||0)){if(t.land){t.sleep=true;let sunrise=now+12*3600000;for(let probe=now+15*60000;probe<now+30*3600000;probe+=15*60000){if(daylight(probe)){sunrise=probe;break}}t.sleepUntil=sunrise}else target={x:25.0,y:8.5,z:10}}if(day&&!t.sleep&&!t.surface&&t.recovery<=0){let slots=[10,13,16];let h=0;try{h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:loc.timezone,hour:'numeric',hour12:false}).format(new Date(now)))}catch(e){h=new Date(now).getHours()}for(let i=0;i<3;i++){if(h>=slots[i]&&h<slots[i]+1&&!(t.napMask&(1<<i))&&now-t.lastNap>=8100000){t.napMask|=1<<i;t.lastNap=now;t.sleep=true;t.sleepUntil=now+900000;break}}}}
+if(!day&&!s.light&&t.darkSince&&now-t.darkSince>=300000&&!t.sleep&&t.recovery<=0&&now>=(t.wakeGraceUntil||0)){if(t.land){beginSleep(t);let sunrise=now+12*3600000;for(let probe=now+15*60000;probe<now+30*3600000;probe+=15*60000){if(daylight(probe)){sunrise=probe;break}}t.sleepUntil=sunrise}else target={x:25.0,y:8.5,z:10}}if(day&&!t.sleep&&!t.surface&&t.recovery<=0){let slots=[10,13,16];let h=0;try{h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:loc.timezone,hour:'numeric',hour12:false}).format(new Date(now)))}catch(e){h=new Date(now).getHours()}for(let i=0;i<3;i++){if(h>=slots[i]&&h<slots[i]+1&&!(t.napMask&(1<<i))&&now-t.lastNap>=8100000){t.napMask|=1<<i;t.lastNap=now;beginSleep(t);t.sleepUntil=now+900000;break}}}}
 function advance(dt,now){if(s.dead||dt<=0)return;dt=Math.min(dt,SEC_DAY*365);let left=dt,iterations=0;while(left>1e-6&&iterations++<5000&&!s.dead){const step=Math.min(left,60),at=now-(left-step)*1000;const t=s.t;schedule(at);const day=daylight(at);const aim=targetWater(s.outside),rate=s.thermal===1?-1/1800:s.thermal===2?1.5/1800:Math.sign(aim-s.water)*(.2/300);const actual=s.thermal===0?Math.min(step,Math.abs(aim-s.water)/(Math.abs(rate)||1)):step;const span=actual>1e-9?actual:step;const v=rate*span;s.water+=v;s.h=clamp(s.h+span*.1/1200,0,5);s.b=clamp(s.b+span*.1/1200,0,5);const penalty=(s.h<1||s.h>4?.1:0)+(s.b<1||s.b>4?.1:0)+(s.water<14||s.water>28?.2:0);const good=day&&!t.sleep&&penalty===0&&s.good<36000;const gain=good?.05:0;s.hp=clamp(s.hp+(gain-penalty)*span/3600,0,10);if(good)s.good+=span;if(t.sleep)s.sleepToday+=span;if(s.h>=5)s.hunger5+=span;else s.hunger5=0;s.age+=span;breathStep(span);if(s.hp<=0)die('hp');else if(s.hunger5>3600)die('hunger');left-=span}}
 function catchUp(){const now=Date.now();if(now>s.time){advance((now-s.time)/1000,now);s.time=now}save()}
 function reduce(field){s[field]=clamp(s[field]-.1,0,5);save()}
@@ -93,11 +112,11 @@ const SIDE_WATERLINE=CT-143;
 // Rest the sleeping carapace on the land surface or the tank floor.
 // A walking turtle stays slightly higher because its legs support it.
 function sideBodyY(t,scale){
-  if(t.sleep){
-    const contact=t.land?SIDE_WATERLINE:CT-6;
-    return contact-5.9*scale;
-  }
-  return t.land?SIDE_WATERLINE-9.4*scale:CT-t.z/10*143-4;
+  const active=t.land?SIDE_WATERLINE-9.4*scale:CT-t.z/10*143-4;
+  if(!t.sleep)return active;
+  const contact=t.land?SIDE_WATERLINE:CT-6;
+  // Lower the body gradually as the head and limbs tuck inside.
+  return active+((contact-5.9*scale)-active)*sleepBlend(t);
 }
 // Camera projects world X horizontally and world Y into depth.  A
 // foreshortened *ellipsoid* is not a flat 2D sprite turned edge-on.
@@ -213,8 +232,13 @@ function swim(dt,now){
   if(t.sleep){
     t.glideTime=0;t.swimRun=0;t.paddleBurst=0;t.turning=false;
     t.feedStage='';t.feedElapsed=0;t.postFeed=0;
-    moveNeck(t,NECK_SLEEP,dt,14);
-    if(!t.land&&!t.surface)t.z=0;
+    // Head and ALL four legs retract smoothly over 3.6 seconds;
+    // no sleep-specific sprite can replace them on the first frame.
+    t.sleepPose=clamp((Number.isFinite(t.sleepPose)?t.sleepPose:1)+dt/SLEEP_FOLD_SECONDS,0,1);
+    const folded=sleepBlend(t);
+    const starting=Number.isFinite(t.sleepNeckFrom)?t.sleepNeckFrom:NECK_MOVE;
+    t.neckReach=starting+(NECK_SLEEP-starting)*folded;
+    if(!t.land&&!t.surface)t.z=Math.max(0,t.z-dt*2.6);
     t.moving=false;t.vx=0;t.vy=0;t.vz=0;return;
   }
   if(t.surface){
@@ -1111,6 +1135,7 @@ if(noticeUntil>Date.now()){g.fillStyle='#132f38df';g.fillRect(0,201,320,18);txt(
 function wakeTurtle(now=Date.now()){
   const t=s.t;
   t.sleep=false;
+  t.sleepPose=0;
   t.sleepUntil=0;
   t.wakeGraceUntil=now+300000;
   t.darkSince=0;
@@ -1129,7 +1154,7 @@ function control(x,y,kind){
   if(kind==='hold'){
     if(s.dead)restart();
     else if(s.t.sleep){wakeTurtle();save()}
-    else{s.t.sleep=true;s.t.sleepUntil=Date.now()+900000;save()}
+    else{beginSleep(s.t);s.t.sleepUntil=Date.now()+900000;save()}
     return;
   }
   if(s.dead)return;if(kind==='swipe'&&y>=WT&&y<CT){reduce('b');play=1.5;target={x:x<160?24:4,y:rand(3,14),z:s.t.z};return}if(kind!=='tap')return;if(y<16&&x>=110&&x<170){open(false);return}if(y>=WT&&y<CT)feed(x,y);else if(y>=CT){if(x<90){s.t.side=x>=45;save()}else if(x<175){s.thermal=s.thermal===1?0:1;save()}else if(x<250){s.thermal=s.thermal===2?0:2;save()}else if(Date.now()-lastLight>=1000){lastLight=Date.now();s.light=!s.light;reduce('b');if(s.light){s.t.darkSince=0;if(s.t.sleep)wakeTurtle()}play=.6;save()}}}
