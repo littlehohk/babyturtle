@@ -29,7 +29,7 @@ let s=fresh(),worms=[],lastSave=0,lastLight=0,framePrev=performance.now(),hover=
 try{const p=JSON.parse(localStorage.getItem('brest-browser-v1')||'null');if(p&&p.version===1&&p.state&&Number.isFinite(p.state.hp)&&Number.isFinite(p.state.age)&&p.state.t){s=p.state;loc=p.location||loc;if(!s.layoutV2){if(s.t.land){s.t.x=clamp(s.t.x+LAND-18,LAND+1.5,26.5);s.t.z=10;}s.layoutV2=1;}}}catch(e){}
 // Old saved games lack the sleep-transition fields: retain their finished pose.
 if(!Number.isFinite(s.t.sleepPose))s.t.sleepPose=s.t.sleep?1:0;
-if(!Number.isFinite(s.t.sleepNeckFrom))s.t.sleepNeckFrom=neckReach(s.t);
+if(!Number.isFinite(s.t.sleepNeckFrom))s.t.sleepNeckFrom=Number.isFinite(s.t.neckReach)?s.t.neckReach:4;
 if(!Number.isFinite(s.t.sleepStrokeAt))s.t.sleepStrokeAt=s.t.stroke||0;
 function save(){try{localStorage.setItem('brest-browser-v1',JSON.stringify({version:1,state:s,location:loc}));lastSave=Date.now();$('saveMsg').textContent=tr('saved')+' · '+new Date().toLocaleTimeString()}catch(e){$('saveMsg').textContent=tr('cannotSave')}}
 function alertBar(v){notice=v;noticeUntil=Date.now()+3500}
@@ -820,8 +820,9 @@ function drawSideDomedShell(r,p){
   g.strokeStyle='#d0c066';g.lineWidth=2.0;g.stroke();
 }
 function drawSideTurtle3D(t,beat,resting,travel){
-  const p=sidePose(t),r=p.shellRadius;
+  const p=sidePose(t),r=p.shellRadius,fold=sleepBlend(t);
   function drawLegs(near){
+    if(fold>=.999)return; // no limbs left outside once fully asleep
     // On land, the upper legs emerge from under the shell rim at each depth.
     if(t.land){
       // Expose the full upper joints while keeping feet under the shell;
@@ -844,7 +845,16 @@ function drawSideTurtle3D(t,beat,resting,travel){
         const socketHeight = front ? 4.3 - 2.6*headOn : 4.1 + .8*headOn;
         y = socketHeight - depth*.12;
       }
-      flipper(x,y,leg,beat,t.land,resting,{camera:p,far:!near,depth,travel});
+      if(t.sleep){
+        // Pivot and contract the SAME walking/swimming leg around its
+        // socket, keeping all four feet visible while they withdraw.
+        const reach=1-.83*fold;
+        g.save();g.translate(x,y);g.scale(reach,reach);
+        flipper(0,0,leg,beat,t.land,false,{camera:p,far:!near,depth,travel:null});
+        g.restore();
+      }else{
+        flipper(x,y,leg,beat,t.land,resting,{camera:p,far:!near,depth,travel});
+      }
     }
     if(t.land)g.restore();
   }
@@ -854,60 +864,72 @@ function drawSideTurtle3D(t,beat,resting,travel){
   // sleeping pose. The old threshold on neckReach could put an actively
   // swimming turtle's head underneath the dome for several frames after
   // resting, even at forward-facing and 3/4 angles.
-  const tuckedHead=t.sleep||(resting&&neckReach(t)<=NECK_REST+.65);
+  const tuckedHead=(t.sleep&&fold>=.999)||
+    (resting&&neckReach(t)<=NECK_REST+.65);
   // The camera faces the turtle when toward >= 0. Looking at its back
   // (toward < 0), the shell must cover the head instead of exposing
   // the rounded rear of the skull and the red ear markings.
   // Keep an ordinary side-profile head, but depth-sort oblique views:
   // approaching -> head on top; retreating -> shell on top.
-  const headInFront=!t.sleep&&!tuckedHead&&p.toward>=0;
-  const headBehindShell=!t.sleep&&!tuckedHead&&p.toward<0;
+  const headInFront=!tuckedHead&&p.toward>=0;
+  const headBehindShell=!tuckedHead&&p.toward<0;
   // At almost directly rear-facing angles the skull is entirely
   // obscured by the carapace; do not draw a ghost chin below its rim.
   const headFullyOccluded=headBehindShell&&p.toward<-.78;
   const pitch=Math.atan2(t.vz||0,Math.hypot(t.vx||0,t.vy||0)+.3);
-  p.tilt=t.sleep?0:-pitch*.13;
+  p.tilt=-pitch*.13*(1-fold);
   g.save();
   g.rotate(p.tilt);
   // Sleep pose: all four legs are fully tucked under the shell, still
   // hinted at by tiny shaded pads along the lower body edge.
-  if(t.sleep){
+  if(fold>0){
+    g.save();g.globalAlpha*=fold;
     ell(-r*.56,4.3,2.4,1.55,'#608a48');
     ell(r*.52,4.3,2.4,1.55,'#608a48');
-  }else{
-    // Far paddles remain behind plastron/carapace while moving.
-    drawLegs(false);
+    g.restore();
   }
+  // Far paddles gradually disappear UNDER the shell, not instantly.
+  drawLegs(false);
   // When travelling away from the viewer, the head is partially
   // hidden behind the domed shell; frontal turns bring it forward.
   // Sleep: no full head is drawn at all; the nose tip peeks out
   // after the shell. Rest: head is drawn UNDER the shell.
-  if(!t.sleep&&(tuckedHead||(headBehindShell&&!headFullyOccluded)))
+  if((tuckedHead&&!t.sleep)||
+     (headBehindShell&&!headFullyOccluded)){
+    g.save();if(t.sleep)g.globalAlpha*=1-fold;
     drawSideHead3D(t,p);
+    g.restore();
+  }
   drawSideDomedShell(r,p);
-  if(t.sleep&&p.toward>-.2){
+  if(t.sleep&&fold>0&&p.toward>-.2){
     const noseX=Math.abs(p.c)>.3
       ?Math.sign(p.c)*(r+1.0)
       :p.headX;
     const noseY=Math.abs(p.c)>.3?1.2:6.1;
+    g.save();g.globalAlpha*=fold;
     ell(noseX,noseY,2.1,1.7,'#8dbb63');
     ell(noseX+(p.c>=0?.65:-.65),noseY-.32,.38,.34,'#3c5b2f');
+    g.restore();
   }
   // Far-facing heads are already behind the shell (or fully hidden).
   // Only near-facing heads get the foreground pass after the legs.
-  if(t.sleep){
-    // Two tucked paws just peep out from under the rim; no long flippers.
+  // Near legs retract on the same timeline as the far pair.
+  drawLegs(true);
+  if(fold>0){
+    g.save();g.globalAlpha*=fold;
     ell(-r*.49,4.5,2.0,1.1,'#719d4e');
     ell(r*.46,4.5,2.0,1.1,'#719d4e');
-  }else{
-    drawLegs(true);
-    // Remove the lower-shell dark arc: it crossed the near front arm.
-    // Tail stays tucked when sleeping.
-    poly([[-p.c*r*.75,1.6],[-p.c*(r+7),3.5],[-p.c*r*.72,5.1]],'#78a458');
+    g.restore();
   }
+  if(fold<.999)
+    poly([[-p.c*r*.75,1.6],[-p.c*(r+7),3.5],[-p.c*r*.72,5.1]],'#78a458');
   // Draw the facing head LAST: its round cheeks and chin cover the
   // inboard ends of both front paddles, not vice versa.
-  if(headInFront)drawSideHead3D(t,p);
+  if(headInFront){
+    g.save();if(t.sleep)g.globalAlpha*=1-fold;
+    drawSideHead3D(t,p);
+    g.restore();
+  }
   g.restore();
 }
 function drawSideHead3D(t,p){
