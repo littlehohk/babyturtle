@@ -863,7 +863,7 @@ function drawSideTurtle3D(t,beat,resting,travel){
       if(t.sleep){
         // Pivot and contract the SAME walking/swimming leg around its
         // socket, keeping all four feet visible while they withdraw.
-        const reach=1-.83*fold;
+        const reach=Math.max(0,1-fold);
         g.save();g.translate(x,y);g.scale(reach,reach);
         flipper(0,0,leg,beat,t.land,false,{camera:p,far:!near,depth,travel:null});
         g.restore();
@@ -1050,61 +1050,56 @@ function drawTurtle(now){
     g.rotate(-t.heading); // Correct world Y-up -> canvas Y-down projection.
     const n=neckReach(t),shift=n-NECK_MOVE;
     const restingHead=resting&&n<=NECK_REST+.65;
-    if(t.sleep&&fold>=.999){
-      // Fully asleep: only the snout and four small limb tips remain.
-      for(const leg of LEGS)ell(leg.x+(leg.x>0?2:0),leg.y,
-        3.1,2.2,'#709b4c');
-      shellTop();
-      ell(14.1,0,1.8,2.0,'#89b75e');
-      ell(15.3,-.35,.45,.4,'#35542e');
-    }else{
-      const topView = travel !== null && !t.sleep
-        ? {heading:t.heading, c:Math.cos(t.heading), sn:Math.sin(t.heading)} : null;
-      const paddle = {topView,travel:t.sleep?null:travel};
-      for(const leg of LEGS){
-        if(t.sleep){
-          // Fold each limb at its own shoulder/hip; never swap the
-          // complete four-limb pose for four dots in a single frame.
-          const reach=1-.84*fold;
+    const topView = travel !== null && !t.sleep
+      ? {heading:t.heading, c:Math.cos(t.heading), sn:Math.sin(t.heading)} : null;
+    const paddle = {topView,travel:t.sleep?null:travel};
+    for(const leg of LEGS){
+      if(t.sleep){
+        // The actual four limbs fold into their sockets instead of
+        // being swapped for tiny circles in the middle of a frame.
+        const reach=Math.max(0,1-fold);
+        if(reach>.001){
           g.save();g.translate(leg.x,leg.y);g.scale(reach,reach);
           flipper(0,0,leg,beat,t.land,false,paddle);
           g.restore();
-        }else{
-          flipper(leg.x,leg.y,leg,beat,t.land,resting,paddle);
         }
-      }
-      if(t.sleep&&fold>0){
-        g.save();g.globalAlpha*=fold;
-        for(const leg of LEGS)ell(leg.x+(leg.x>0?2:0),leg.y,
-          3.1,2.2,'#709b4c');
-        g.restore();
-      }
-      poly([[-11,-2],[-23,0],[-11,3]],'#719c58');
-      // At rest the head is drawn behind the carapace as before.
-      if(restingHead){
-        g.save();g.translate(shift,0);
-        ell(17,0,8.2,7.2,'#81aa5d');topFace(false);
-        g.restore();
-        shellTop();
       }else{
-        topNeck(Math.max(0,n));
-        shellTop();
-        g.save();if(t.sleep)g.globalAlpha*=1-fold;
-        g.translate(shift,0);
-        ell(17,0,8.2,7.2,'#81aa5d');
-        topFace(false);
-        if(t.capture>.25){
-          g.strokeStyle='#2b482a';g.lineWidth=1.1;
-          g.beginPath();g.moveTo(22,-2);g.lineTo(24,0);g.lineTo(22,2);g.stroke();
-        }
-        g.restore();
-        if(t.sleep&&fold>0){
-          g.save();g.globalAlpha*=fold;
-          ell(14.1,0,1.8,2.0,'#89b75e');
-          ell(15.3,-.35,.45,.4,'#35542e');
-          g.restore();
-        }
+        flipper(leg.x,leg.y,leg,beat,t.land,resting,paddle);
       }
+    }
+    if(t.sleep&&fold>0){
+      g.save();g.globalAlpha*=fold;
+      for(const leg of LEGS)ell(leg.x+(leg.x>0?2:0),leg.y,
+        3.1,2.2,'#709b4c');
+      g.restore();
+    }
+    poly([[-11,-2],[-23,0],[-11,3]],'#719c58');
+    if(t.sleep){
+      // Draw the complete opaque head at its interpolated neck position
+      // BEFORE the carapace. The carapace physically covers progressively
+      // more of the face as it moves inside; never lower head opacity.
+      topNeck(Math.max(0,n));
+      g.save();g.translate(shift,0);
+      ell(17,0,8.2,7.2,'#81aa5d');
+      topFace(true);
+      g.restore();
+      shellTop();
+    }else if(restingHead){
+      g.save();g.translate(shift,0);
+      ell(17,0,8.2,7.2,'#81aa5d');topFace(false);
+      g.restore();
+      shellTop();
+    }else{
+      topNeck(Math.max(0,n));
+      shellTop();
+      g.save();g.translate(shift,0);
+      ell(17,0,8.2,7.2,'#81aa5d');
+      topFace(false);
+      if(t.capture>.25){
+        g.strokeStyle='#2b482a';g.lineWidth=1.1;
+        g.beginPath();g.moveTo(22,-2);g.lineTo(24,0);g.lineTo(22,2);g.stroke();
+      }
+      g.restore();
     }
   }
   g.restore();
