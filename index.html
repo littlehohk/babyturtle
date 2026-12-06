@@ -778,22 +778,20 @@ function drawSideDomedShell(r,p){
   // Flat yellow plastron with a horizontal lower edge.
   g.beginPath();g.moveTo(-r*.86,2.8);g.lineTo(r*.86,2.8);
   g.lineTo(r*.75,5.6);g.lineTo(-r*.75,5.6);g.closePath();
-  g.fillStyle='#e4b857';g.fill();
-  g.strokeStyle='#4a4226';g.lineWidth=1.25;g.stroke();
+  g.fillStyle='#e4b857';g.fill(); // No dark plastron outline over the legs.
   for(const f of [-.47,0,.47]){
     const x=f*r;
     g.beginPath();g.moveTo(x,2.85);g.lineTo(x,5.55);
     g.strokeStyle='#997936';g.lineWidth=.85;g.stroke();
   }
-  // Rounded upper surface with a continuous flat bottom boundary.
-  sideDomePath(r);
-  g.fillStyle='#253f25';g.fill();
+  // Draw the shell as one filled dome. The previous dark underlayer
+  // and inset green dome left a thick black-looking outer rim.
   const sh=g.createLinearGradient(0,-7,0,4.3);
   sh.addColorStop(0,'#c7e45f');
   sh.addColorStop(.40,'#91bb43');
   sh.addColorStop(.82,'#668f36');
   sh.addColorStop(1,'#3b622f');
-  sideDomePath(r-.85);
+  sideDomePath(r);
   g.fillStyle=sh;g.fill();
   // Scutes are clipped inside the dome, following its curvature.
   g.save();sideDomePath(r-.8);g.clip();
@@ -814,8 +812,7 @@ function drawSideDomedShell(r,p){
     g.strokeStyle='#b2d44c';g.lineWidth=.9;g.stroke();
   }
   g.restore();
-  sideDomePath(r);
-  g.strokeStyle='#243b22';g.lineWidth=1.7;g.stroke();
+  // No dark outer border: retain the scute markings inside the dome.
   // The lower rim is a straight, highlighted line.
   g.beginPath();g.moveTo(-r,3.35);g.lineTo(r,3.35);
   g.strokeStyle='#d0c066';g.lineWidth=2.0;g.stroke();
@@ -850,7 +847,10 @@ function drawSideTurtle3D(t,beat,resting,travel){
   // When the face looks toward the player, the head is the closest
   // surface: even the near-side front flipper must sit BEHIND its outline.
   const tuckedHead=t.sleep||neckReach(t)<=NECK_REST+.65;
-  const headInFront=!tuckedHead&&p.toward>.4;
+  // Any head facing the viewer (even slightly diagonally) must be
+  // rendered AFTER the shell and near-side legs. The old .4 threshold
+  // put the head behind the carapace at 3/4 forward orientations.
+  const headInFront=!tuckedHead&&p.toward>=0;
   const pitch=Math.atan2(t.vz||0,Math.hypot(t.vx||0,t.vy||0)+.3);
   p.tilt=t.sleep?0:-pitch*.13;
   g.save();
@@ -886,8 +886,7 @@ function drawSideTurtle3D(t,beat,resting,travel){
     ell(r*.46,4.5,2.0,1.1,'#719d4e');
   }else{
     drawLegs(true);
-    g.strokeStyle='#334b28';g.lineWidth=1.4;
-    g.beginPath();g.moveTo(-r*.78,5);g.quadraticCurveTo(0,7.4,r*.78,5);g.stroke();
+    // Remove the lower-shell dark arc: it crossed the near front arm.
     // Tail stays tucked when sleeping.
     poly([[-p.c*r*.75,1.6],[-p.c*(r+7),3.5],[-p.c*r*.72,5.1]],'#78a458');
   }
@@ -912,7 +911,8 @@ function drawSideHead3D(t,p){
   g.quadraticCurveTo(hx+p.c*7,hy-3,hx+p.c*8,hy+3.5);
   g.quadraticCurveTo(hx*.6,hy+7,p.c*2,5.3);
   g.closePath();g.fillStyle=away?'#67934f':'#7ca853';g.fill();
-  g.strokeStyle='#355b30';g.lineWidth=1.1;g.stroke();
+  // No dark neck boundary or drawn mouth line. At profile angles the
+  // former neck stroke resembled a dark curved line under the chin.
   // The two circular contours make a full, curved lower jaw. Profile
   // proportions are retained, while the frontal chin becomes rounded.
   ell(hx,hy,8.3+front*1.6,7.7+2.55*headOn,'#749c52');
