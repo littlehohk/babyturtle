@@ -161,11 +161,10 @@ function mouthContact(t,w,phase){
 
 const SWIM_BURST_SECONDS=.8;
 const SWIM_STROKE_RATE=2*Math.PI/SWIM_BURST_SECONDS;
-// A short passive coast starts when a period of active swimming ends.
-// No flipper phase is advanced during this glide: momentum decays naturally.
-// Every ordinary burst of paddling ends in a short moment of free glide.
-// Entering a voluntary rest uses the same mechanism but a longer coast.
-function startGlide(t,duration=.34){
+// Passive gliding occurs only when the turtle actually STOPS swimming
+// to rest. Ordinary cruising must never freeze the paddles between
+// cycles. A real rest can still carry the turtle forward by inertia.
+function startGlide(t,duration=.65){
   if(t.land||t.sleep||(t.glideTime||0)>0)return false;
   const vx=t.vx||0,vy=t.vy||0,vz=t.vz||0;
   const speed=Math.hypot(vx,vy,vz);
@@ -185,7 +184,7 @@ function advanceGlide(t,dt){
   const before=t.glideTime||0;
   const time=Math.max(0,before-dt);
   // Maintain some forward momentum, smoothly decreasing without kicks.
-  const fraction=before/Math.max(.1,t.glideDuration||.34);
+  const fraction=before/Math.max(.1,t.glideDuration||.65);
   const easing=fraction*fraction;
   const vx=(t.glideVx||0)*easing,vy=(t.glideVy||0)*easing,vz=(t.glideVz||0)*easing;
   t.x=clamp(t.x+vx*dt,1,26.5);
@@ -250,19 +249,11 @@ function swim(dt,now){
     }
     t.glideTime=0;t.paddleBurst=0;
   }
-  // Ordinary cruising repeats kick -> short coast -> kick.
-  // Unlike the old seven-second timer, this occurs after EVERY
-  // approximately 0.8-second paddle burst while actually swimming.
-  const ordinaryCruise=!candidate&&!t.land&&!wantsLand&&
-    play<=0&&rest<=0;
-  if(ordinaryCruise&&t.moving){
-    t.paddleBurst=(t.paddleBurst||0)+dt;
-    if(t.paddleBurst>=SWIM_BURST_SECONDS&&startGlide(t,.34)){
-      advanceGlide(t,dt);return;
-    }
-  }else if(!ordinaryCruise){
-    t.paddleBurst=0;
-  }
+  // Do NOT insert a glide between normal stroke cycles. The stroke
+  // phase progresses uninterrupted throughout slow or fast swimming.
+  // Gliding below is reserved for a genuine voluntary rest, rather
+  // than a periodic .34-second pause every .8 seconds.
+  t.paddleBurst=0; // clear obsolete cadence from earlier saved games
   if(!candidate||t.land||wantsLand){
     if(t.feedStage==='extend'||t.feedStage==='approach')
       t.feedStage='retract';
@@ -412,8 +403,8 @@ const LEGS=[
   {x: 5,y:-9,strokeSign: 1}, // 1, front left
   {x: 5,y: 9,strokeSign:-1}  // 2, front right
 ];
-// Starting from neutral, successive quarter-turns reach phases 1, 2, 3 and 4.
-const SWIM_POSES = [0, 1, 0, -1];
+// A continuously changing four-phase stroke: neutral -> reach ->
+// neutral -> opposite reach. No held poses or frame pauses at joins.
 // Limb poses in the horizontal plane. Spread and width are relative
 // to the natural pose. Elbow offsets are in drawing units and wrist angles in radians.
 const SWIM_LIMB_POSES = {
@@ -425,14 +416,9 @@ const SWIM_LIMB_POSES = {
 // Widen the side silhouettes around the stroke and stride already traced by the joints.
 const SIDE_LEG_THICKNESS = 2;
 function swimBeat(phase){
-  const quarter = phase/(Math.PI/2);
-  const whole = Math.floor(quarter);
-  const index = ((whole % 4) + 4) % 4; // older saves can contain a negative turning phase
-  // Briefly settle into each pose so both returns to neutral are visible.
-  const u = clamp((quarter - whole - .10) / .80, 0, 1);
-  const ease = u*u*(3-2*u);
-  const start = SWIM_POSES[index], end = SWIM_POSES[(index+1)%4];
-  return start + (end - start)*ease;
+  // Continuous periodic motion with no clamped/held intervals between
+  // the four diagonal phases. Shared by Top and Side view.
+  return Math.sin(phase);
 }
 function drawSideSwimPaddle(camera, {front, far, depth, elbowX, project, palm, toes}){
   const facing = Math.max(0,camera.toward);
