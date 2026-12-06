@@ -178,17 +178,21 @@ function mouthContact(t,w,phase){
   return {world,screen};
 }
 
-const SWIM_BURST_SECONDS=.8;
-const SWIM_STROKE_RATE=2*Math.PI/SWIM_BURST_SECONDS;
+// Slower, broader cruising strokes: the turtle travels farther during
+// each uninterrupted paddle cycle, so swimming feels like a smooth slide.
+// This cadence applies to ordinary underwater swimming in both views.
+const SWIM_STROKE_SECONDS=1.45;
+const SWIM_STROKE_RATE=2*Math.PI/SWIM_STROKE_SECONDS;
+const SWIM_CRUISE_SPEED=2.05;
 // Passive gliding occurs only when the turtle actually STOPS swimming
 // to rest. Ordinary cruising must never freeze the paddles between
 // cycles. A real rest can still carry the turtle forward by inertia.
-function startGlide(t,duration=.65){
+function startGlide(t,duration=.95){
   if(t.land||t.sleep||(t.glideTime||0)>0)return false;
   const vx=t.vx||0,vy=t.vy||0,vz=t.vz||0;
   const speed=Math.hypot(vx,vy,vz);
   if(speed<.24)return false;
-  const drift=Math.min(1.9,speed*.98);
+  const drift=Math.min(2.3,speed*1.08);
   t.glideVx=vx/speed*drift;
   t.glideVy=vy/speed*drift;
   t.glideVz=vz/speed*drift;
@@ -203,7 +207,7 @@ function advanceGlide(t,dt){
   const before=t.glideTime||0;
   const time=Math.max(0,before-dt);
   // Maintain some forward momentum, smoothly decreasing without kicks.
-  const fraction=before/Math.max(.1,t.glideDuration||.65);
+  const fraction=before/Math.max(.1,t.glideDuration||.95);
   const easing=fraction*fraction;
   const vx=(t.glideVx||0)*easing,vy=(t.glideVy||0)*easing,vz=(t.glideVz||0)*easing;
   t.x=clamp(t.x+vx*dt,1,26.5);
@@ -273,10 +277,9 @@ function swim(dt,now){
     }
     t.glideTime=0;t.paddleBurst=0;
   }
-  // Do NOT insert a glide between normal stroke cycles. The stroke
-  // phase progresses uninterrupted throughout slow or fast swimming.
-  // Gliding below is reserved for a genuine voluntary rest, rather
-  // than a periodic .34-second pause every .8 seconds.
+  // Do NOT freeze the paddles between normal stroke cycles. The slower
+  // 1.45-second stroke advances continuously; gliding is reserved for
+  // a genuine stop/rest rather than automatic mid-stroke pauses.
   t.paddleBurst=0; // clear obsolete cadence from earlier saved games
   if(!candidate||t.land||wantsLand){
     if(t.feedStage==='extend'||t.feedStage==='approach')
@@ -329,7 +332,7 @@ function swim(dt,now){
   }
   target=moveGoal;
   if(rest>0&&!candidate&&!wantsLand){
-    if(!t.land&&t.moving&&startGlide(t,.65)){
+    if(!t.land&&t.moving&&startGlide(t,.95)){
       advanceGlide(t,dt);return;
     }
     rest=Math.max(0,rest-dt);
@@ -361,7 +364,9 @@ function swim(dt,now){
   const distance=Math.hypot(dx,dy,dz);
   const ox=t.x,oy=t.y,oz=t.z;
   if(distance>.025){
-    const speed=play>0?4.2:t.land?.9:candidate?2.6:1.6;
+    // Cruise farther per slower paddle stroke. Preserve the original
+    // land walking, playing and precise worm-chasing speeds.
+    const speed=play>0?4.2:t.land?.9:candidate?2.6:SWIM_CRUISE_SPEED;
     // During sharp turns, paddle/step nearly on the spot until facing
     // the travel direction. This avoids sideways sliding during a turn.
     const alignment=Math.abs(delta);
