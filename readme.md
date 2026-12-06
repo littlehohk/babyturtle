@@ -192,11 +192,15 @@ Both views follow the same four-beat diagonal cycle. In Top view, each foot swee
 
 兩個視角均沿用四拍的對角划水節奏。從上方看，每隻腳都沿畫面左右划動。無論烏龜朝向哪一方，肘、腕及腳趾划動時都各自保持在該朝向下自然伸展時的水平線上。第一拍由第 1、3 腳帶動，第三拍由第 2、4 腳帶動。四肢在第二拍和第四拍均回到自然位置，滑行時則保持當時的姿態。
 
-## Uninterrupted swimming strokes and voluntary gliding / 連續划水及自願停下後滑行
+## Slower paddling and longer forward sliding / 減慢划水速度及增加前進滑行距離
 
-**English:** During **ordinary swimming** in either Top or Side view, the turtle now paddles **continuously without any frozen interval between successive cycles**. The four-beat diagonal pattern is preserved, but its phase transitions follow a smooth sine curve without pose-holding at the quarter-beat boundaries. The former automatic **0.34-second glide after every 0.8 seconds of paddling** has been removed; it caused visible stops during slow cruising even when the turtle was still trying to swim. Stroke rate remains approximately one complete cycle every **0.8 seconds**. When the turtle **actually stops to rest** in water, it can still drift forward under momentum for approximately **0.65 seconds**, with its legs stationary. This is a real rest transition, not a forced gap between paddle cycles. Turning, feeding, sleeping, and saved-game progress are preserved.
+**English:** Ordinary swimming now looks more like **smooth sliding through water** rather than rapid flipper beating. In both Top and Side views, a full four-beat paddle cycle lasts approximately **1.45 seconds** (previously 0.8 seconds). The turtle's ordinary cruising speed rises moderately from **1.6 to 2.05 game units per second**. As a result, it advances approximately **2.3 times farther per complete stroke** under comparable straight-line conditions. The four legs continue paddling smoothly throughout a cruise, with **no frozen pause between cycles**. The original diagonal 1+3 / 2+4 coordination and side-view horizontal paddling remain unchanged.
 
-**繁體中文：** 在**日常游泳**時，無論俯視或側視模式，烏龜的四肢現會**連續划動，每個循環之間不再有短暫停頓**。原有的對角四拍划水次序維持不變，但每一拍的過渡改用連續平滑的正弦曲線，不再於四分之一拍的交界刻意定格。之前每划水 **0.8 秒就自動停止划動並滑行 0.34 秒**的設計已取消，因為即使烏龜仍在緩慢游泳，也會造成不自然的停頓。划水速度仍約為**每 0.8 秒完成一個循環**。只有烏龜在水中**真正停下來休息**時，才可憑慣性繼續滑行約 **0.65 秒**，期間四肢保持靜止；這是休息時的滑行，而非每個划水循環之間強制加入的停頓。原有轉向、捕食、睡眠及存檔資料保持不變。
+When the turtle genuinely **stops to rest** in water, it can glide under its remaining momentum for approximately **0.95 seconds** (previously 0.65 seconds), holding the legs still until the glide ends. This is only a rest transition, **not** an interruption imposed after each stroke. Walking speed, deliberate play, and worm-chasing speeds have not been changed. Existing save data and the sleep animation remain compatible.
+
+**繁體中文：** 一般游泳動作現改為**較慢划水、向前滑行較遠**，令紅耳龜看起來更像在水中流暢滑行，而不是急促拍動四肢。俯視及側視模式的一個完整四拍划水循環，由原本約 **0.8 秒延長至 1.45 秒**；日常游泳速度則由每秒 **1.6 增至 2.05 個遊戲單位**。在直線游泳、其他條件相同的情況下，**每完成一個划水循環的前進距離約增加至原本的 2.3 倍**。四肢仍會連續、平滑地划動，**循環之間不會定格停頓**。原有 1、3／2、4 對角交替動作，以及側視只作水平划水的設定均保留。
+
+當烏龜**真正停下來休息**時，可利用剩餘動量向前滑行約 **0.95 秒**（原為 0.65 秒），期間四肢停止划動。這只發生於休息過渡，**不會每完成一個划水循環便強制停頓**。陸上行走、玩耍及追食紅蟲的移動速度沒有改變；舊存檔及入睡動畫仍可正常使用。
 
 ## Side-view land-walking legs based on front/rear reference / 側視陸上步行四肢造型
 
