@@ -184,10 +184,12 @@ function mouthContact(t,w,phase){
 const SWIM_STROKE_SECONDS=1.45;
 const SWIM_STROKE_RATE=2*Math.PI/SWIM_STROKE_SECONDS;
 const SWIM_CRUISE_SPEED=2.05;
+// Long, gentle inertial coast after paddling stops to rest.
+const REST_GLIDE_SECONDS=2.2;
 // Passive gliding occurs only when the turtle actually STOPS swimming
 // to rest. Ordinary cruising must never freeze the paddles between
 // cycles. A real rest can still carry the turtle forward by inertia.
-function startGlide(t,duration=.95){
+function startGlide(t,duration=REST_GLIDE_SECONDS){
   if(t.land||t.sleep||(t.glideTime||0)>0)return false;
   const vx=t.vx||0,vy=t.vy||0,vz=t.vz||0;
   const speed=Math.hypot(vx,vy,vz);
@@ -206,9 +208,11 @@ function startGlide(t,duration=.95){
 function advanceGlide(t,dt){
   const before=t.glideTime||0;
   const time=Math.max(0,before-dt);
-  // Maintain some forward momentum, smoothly decreasing without kicks.
-  const fraction=before/Math.max(.1,t.glideDuration||.95);
-  const easing=fraction*fraction;
+  // Water resistance slows the turtle gradually over the longer coast.
+  // A mild ease-out preserves visible travel through the middle of the
+  // glide; the previous squared fraction stopped movement too abruptly.
+  const fraction=before/Math.max(.1,t.glideDuration||REST_GLIDE_SECONDS);
+  const easing=Math.pow(fraction,1.25);
   const vx=(t.glideVx||0)*easing,vy=(t.glideVy||0)*easing,vz=(t.glideVz||0)*easing;
   t.x=clamp(t.x+vx*dt,1,26.5);
   t.y=clamp(t.y+vy*dt,1,16);
@@ -332,7 +336,7 @@ function swim(dt,now){
   }
   target=moveGoal;
   if(rest>0&&!candidate&&!wantsLand){
-    if(!t.land&&t.moving&&startGlide(t,.95)){
+    if(!t.land&&t.moving&&startGlide(t,REST_GLIDE_SECONDS)){
       advanceGlide(t,dt);return;
     }
     rest=Math.max(0,rest-dt);
