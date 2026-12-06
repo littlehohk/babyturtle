@@ -1073,16 +1073,23 @@ if(s.t.side){
  g.fillStyle='#bd9d6e';g.fillRect(shoreX,WT,2,CT-WT);
  for(let i=0;i<22;i++){const x=(i*41)%255,y=WT+((i*73)%185);if(x<shoreX-3)ell(x,y,2,2,'#a2d4b5')}
 }
-// Side view: bubbles visibly rise toward the surface as before.
-// Top view: a bubble stays at its fixed (x,y) position while its
-// apparent diameter grows, simulating its ascent through the water
-// depth. It fades/pops on reaching the surface before restarting.
+// Side view: bubbles rise to the real water surface, then POP and
+// respawn at the bottom. No bubble can continue above the waterline.
+// Top view: each bubble stays fixed and grows before popping.
 for(let i=0;i<8;i++){
   const x=11+i*27;
   let y,r,alpha=1;
   if(s.t.side){
-    y=CT-5-((now/1100*(i+2)+i*35)%(CT-WT-20));
     r=1.6+(i%2);
+    const bottom=CT-5;
+    // Stop when the TOP of the circular bubble touches the surface.
+    // Different speeds/offsets keep the eight bubbles staggered.
+    const rise=bottom-(SIDE_WATERLINE+r);
+    const travel=((now/1100*(i+2)+i*35)%rise+rise)%rise;
+    y=bottom-travel;
+    // A brief pop as the rim reaches the surface, followed by
+    // immediate reappearance below on the next cycle.
+    alpha=Math.min(1,Math.max(0,(y-r-SIDE_WATERLINE)/3.2));
   }else{
     y=CT-14-((i*37)%155);  // fixed Top-view position, never drifts
     const progress=((now/3400+i*.163)%1+1)%1;
