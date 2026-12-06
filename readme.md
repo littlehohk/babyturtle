@@ -256,6 +256,12 @@ In Side view, the swimming and walking legs are about twice as thick as before. 
 
 **繁體中文：** 側視模式中，清醒的烏龜在上浮換氣時會繼續划水；呼吸恢復或短暫休息時亦有輕微的呼吸、頭部及四肢動作。長時間潛水後，呼吸恢復可能需要**實際五分鐘或十五分鐘**。畫面會顯示「**呼吸恢復中**」及約略剩餘分鐘數，並用「正在休息」、「正在上浮換氣」和「睡眠中」區分暫時靜止的原因。到達原來的遊動目標後，烏龜會較快選擇下一個目的地，不必無故等候舊的漫游計時。真正睡覺時仍保持閉眼及收起四肢的靜止睡姿。原有生存條件、呼吸恢復時長、遊戲存檔識別碼及語言切換方式不變。
 
+## Rounder Top-view head / 俯視頭部圓潤造型
+
+**English:** The head viewed from above now has a **rounder, nearly circular outline**, with two gently layered green tones to match its rounded Side-view appearance. The eyes and red ear markings keep their existing positions. The front of the snout retains the same screen coordinates, preserving mouth-to-bloodworm contact and the gradual, fully opaque sleep retraction.
+
+**繁體中文：** 俯視模式下的龜頭已改成**更圓潤、接近圓形的輪廓**，並加入兩層柔和的綠色明暗，與側視模式的圓頭造型一致。雙眼及紅色耳斑保留原有位置；鼻尖亦維持原來的畫面座標，以免影響碰觸紅蟲的判定，並保留入睡時不變透明、逐步縮頭的動畫。
+
 ## Gradual, fully opaque head retraction during sleep / 入睡時實際縮頭而非漸變透明
 
 **English:** When the baby red-eared slider starts to sleep at night, its head **physically slides back into the shell** over approximately **3.6 seconds**. It remains **fully opaque at all times**. The carapace is drawn over the withdrawing head, so the face becomes progressively hidden *behind the shell*, rather than fading, turning transparent, or being replaced abruptly by a floating nose. This is implemented in both Top and Side views, including forward-facing and diagonal poses. The four limbs still fold slowly into their sockets; in Side view the shell settles gently onto the resting surface. Once asleep, the turtle stays retracted. The same transition applies to daytime naps and manual sleep, and old saved games remain compatible.
