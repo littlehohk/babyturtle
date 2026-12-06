@@ -516,68 +516,60 @@ function flipper(x, y, leg, beat, walking, resting, {camera=null, topView=null, 
   if(camera&&!walking)g.rotate(-camera.tilt);
   g.scale(.5,.5);
   if(walking&&camera){
-    // Walking reference (front and rear): stout outward-splayed upper
-    // limbs, distinct bent elbow/knee, short return segment, broad
-    // planted paws and little claws.  No downward swimming paddles.
-    // The leg's world-side gives an outward splay in head-on views;
-    // its front/rear position takes over as the turtle turns profile.
+    // Land posture: four short, outward-splayed legs with smooth bent
+    // elbows/knees. Match the same diagonal gait as Top view, but
+    // project the step exclusively along the horizontal screen axis.
+    // Keep soles at a fixed height as requested for Side view.
     const axis=(front?1:-1)*camera.c+side*camera.toward*.88;
     const dir=axis>=0?1:-1;
-    const footX=.83*tipX,footY=side*.62*.82*tipY;
-    const project=a=>camera.c*(footX*Math.cos(a)-footY*Math.sin(a))+
-                     camera.toward*(footX*Math.sin(a)+footY*Math.cos(a));
-    const stride=resting?0:project(angle)-project(splay);
-    const elbowX=dir*8.6+stride*.44;
-    const elbowY=5.5;
-    const ankleX=dir*4.3+stride*.78;
+    const localFootX=.83*tipX,localFootY=side*.62*.82*tipY;
+    const project=a=>camera.c*(localFootX*Math.cos(a)-localFootY*Math.sin(a))+
+                     camera.toward*(localFootX*Math.sin(a)+localFootY*Math.cos(a));
+    // Account for the uniform 0.5 canvas scale: the traced stride
+    // should equal the corresponding Top-view screen displacement.
+    const stride=resting?0:2*(project(angle)-project(splay));
+    const elbowX=dir*6.2+stride*.37;
+    const elbowY=5.3;
+    const ankleX=dir*8.2+stride*.77;
     const ankleY=10.4;
-    const pawX=dir*9.3+stride;
-    const pawY=12.3;
-    const upperWidth=11*SIDE_LEG_THICKNESS, lowerWidth=9.5*SIDE_LEG_THICKNESS;
-    const pawHeight=2.95*SIDE_LEG_THICKNESS;
-    const soleY=pawY+2.95;
+    const pawX=dir*11.2+stride;
+    const pawY=11.6;
+    const upperWidth=8.2,lowerWidth=6.6;
     g.lineCap='round';g.lineJoin='round';
 
-    // Grow each segment toward the body so the sole stays planted.
-    g.save();g.translate(0,-(upperWidth-11)/2);
-    // Rounded muscular shoulder/hip blending into the body.
-    ell(0,1,5.5,4.8*SIDE_LEG_THICKNESS,'#557b3c');
-    // Strong diagonal upper segment, with a clear elbow silhouette.
-    g.beginPath();g.moveTo(-dir*1,-.7);
-    g.quadraticCurveTo(dir*4.6,1.8,elbowX,elbowY);
-    g.strokeStyle='#2b492a';g.lineWidth=upperWidth;g.stroke();
-    g.strokeStyle='#78a64f';g.lineWidth=upperWidth-2.2;g.stroke();
-    g.beginPath();g.moveTo(dir*.8,-1.1);
-    g.quadraticCurveTo(dir*4,1.0,elbowX-dir*.8,elbowY-1);
-    g.strokeStyle='#b7d56c';g.lineWidth=1.65;g.stroke();
-    g.restore();
+    // Rounded shoulder and a short, muscular upper limb.
+    ell(0,1,4.2,3.6,'#648f45');
+    g.beginPath();g.moveTo(0,1);
+    g.quadraticCurveTo(dir*3.2,3.1,elbowX,elbowY);
+    g.strokeStyle='#365b30';g.lineWidth=upperWidth+1.1;g.stroke();
+    g.strokeStyle='#83af5b';g.lineWidth=upperWidth;g.stroke();
+    g.beginPath();g.moveTo(dir*.7,.3);
+    g.quadraticCurveTo(dir*3.2,2.4,elbowX-dir*.6,elbowY-1.0);
+    g.lineWidth=1.25;g.strokeStyle='#c0d778';g.stroke();
 
-    // Fold back toward the belly, producing the bent, Z-like stance.
-    g.save();g.translate(0,-(lowerWidth-9.5)/2);
-    ell(elbowX,elbowY,4.5,4.0*SIDE_LEG_THICKNESS,'#628e43');
+    // A gentler elbow/knee bend; the lower limb leads outward and down
+    // rather than folding back under its own shoulder in a sharp Z.
+    ell(elbowX,elbowY,3.6,3.1,'#79a653');
     g.beginPath();g.moveTo(elbowX,elbowY);
-    g.quadraticCurveTo(dir*6.2,8.0,ankleX,ankleY);
-    g.strokeStyle='#304c2a';g.lineWidth=lowerWidth;g.stroke();
-    g.strokeStyle='#7daa54';g.lineWidth=lowerWidth-2.4;g.stroke();
-    g.beginPath();g.moveTo(elbowX-dir*.7,elbowY+1);
-    g.quadraticCurveTo(dir*6.4,7.7,ankleX,ankleY-1);
-    g.strokeStyle='#c0d975';g.lineWidth=1.2;g.stroke();
+    g.quadraticCurveTo(dir*8.6+stride*.55,8.2,ankleX,ankleY);
+    g.strokeStyle='#355a2e';g.lineWidth=lowerWidth+1;g.stroke();
+    g.strokeStyle='#8bb45f';g.lineWidth=lowerWidth;g.stroke();
+    ell(ankleX,ankleY,3.1,2.6,'#76a251');
 
-    ell(ankleX,ankleY,4.6,3.2*SIDE_LEG_THICKNESS,'#67964b');
-    g.restore();
-    // Build the paw upward from its sole and leave its claws at ground level.
-    ell(pawX,soleY-pawHeight,6.2,pawHeight,'#81af57',dir*.08);
-    g.beginPath();g.moveTo(pawX-dir*2.5,pawY-1.1);
-    g.lineTo(pawX+dir*3.1,pawY-1);
-    g.strokeStyle='#bfda72';g.lineWidth=1.35;g.stroke();
+    // Flat broad paw and three fine claw tips; no dark bulk crossing
+    // the plastron or the turtle's face.
+    ell(pawX,pawY,4.7,2.15,'#91bc62');
+    g.beginPath();g.moveTo(pawX-dir*2.0,pawY-.75);
+    g.lineTo(pawX+dir*2.5,pawY-.75);
+    g.strokeStyle='#c4da7d';g.lineWidth=1.0;g.stroke();
     for(let i=-1;i<=1;i++){
-      const y=pawY+i*1.65;
-      g.beginPath();g.moveTo(pawX+dir*3,y);
-      g.quadraticCurveTo(pawX+dir*5.7,y-.3,pawX+dir*(7.0+(i===0?.8:0)),y+i*.6);
-      g.strokeStyle='#36482b';g.lineWidth=1.35;g.stroke();
-      g.beginPath();g.moveTo(pawX+dir*(6.6+(i===0?.8:0)),y+i*.6);
-      g.lineTo(pawX+dir*(8+(i===0?1:0)),y+i*.8);
-      g.strokeStyle='#e3dca1';g.lineWidth=1.05;g.stroke();
+      const toeY=pawY+i*1.25;
+      g.beginPath();g.moveTo(pawX+dir*2.9,toeY);
+      g.lineTo(pawX+dir*(5.1+(i===0?.7:0)),toeY+i*.24);
+      g.strokeStyle='#4a603b';g.lineWidth=.85;g.stroke();
+      g.beginPath();g.moveTo(pawX+dir*(5.1+(i===0?.7:0)),toeY+i*.24);
+      g.lineTo(pawX+dir*(6.4+(i===0?.7:0)),toeY+i*.4);
+      g.strokeStyle='#e0d7a0';g.lineWidth=.7;g.stroke();
     }
     g.restore();return;
   }
@@ -822,7 +814,9 @@ function drawSideTurtle3D(t,beat,resting,travel){
   function drawLegs(near){
     // On land, the upper legs emerge from under the shell rim at each depth.
     if(t.land){
-      g.save();g.beginPath();g.rect(-r-9,near?4.8:2.6,2*r+18,36);g.clip();
+      // Expose the full upper joints while keeping feet under the shell;
+      // the former y=4.8 cut severed the near shoulder from its body.
+      g.save();g.beginPath();g.rect(-r-9,near?1.7:2.3,2*r+18,36);g.clip();
     }
     for(const leg of LEGS){
       const front = leg.x > 0, side = Math.sign(leg.y);
@@ -846,11 +840,15 @@ function drawSideTurtle3D(t,beat,resting,travel){
   }
   // When the face looks toward the player, the head is the closest
   // surface: even the near-side front flipper must sit BEHIND its outline.
-  const tuckedHead=t.sleep||neckReach(t)<=NECK_REST+.65;
-  // Any head facing the viewer (even slightly diagonally) must be
-  // rendered AFTER the shell and near-side legs. The old .4 threshold
-  // put the head behind the carapace at 3/4 forward orientations.
-  const headInFront=!tuckedHead&&p.toward>=0;
+  // Retraction occlusion belongs exclusively to a genuine resting or
+  // sleeping pose. The old threshold on neckReach could put an actively
+  // swimming turtle's head underneath the dome for several frames after
+  // resting, even at forward-facing and 3/4 angles.
+  const tuckedHead=t.sleep||(resting&&neckReach(t)<=NECK_REST+.65);
+  // A moving turtle's face is the foreground element in Side view.
+  // Draw it last at every yaw: this also corrects forward-facing angles
+  // that were classified as rear-facing by the old toward sign.
+  const headInFront=!t.sleep&&!tuckedHead;
   const pitch=Math.atan2(t.vz||0,Math.hypot(t.vx||0,t.vy||0)+.3);
   p.tilt=t.sleep?0:-pitch*.13;
   g.save();
@@ -868,7 +866,7 @@ function drawSideTurtle3D(t,beat,resting,travel){
   // hidden behind the domed shell; frontal turns bring it forward.
   // Sleep: no full head is drawn at all; the nose tip peeks out
   // after the shell. Rest: head is drawn UNDER the shell.
-  if(!t.sleep&&(tuckedHead||p.toward<-.13))drawSideHead3D(t,p);
+  if(!t.sleep&&tuckedHead)drawSideHead3D(t,p);
   drawSideDomedShell(r,p);
   if(t.sleep&&p.toward>-.2){
     const noseX=Math.abs(p.c)>.3
@@ -878,8 +876,8 @@ function drawSideTurtle3D(t,beat,resting,travel){
     ell(noseX,noseY,2.1,1.7,'#8dbb63');
     ell(noseX+(p.c>=0?.65:-.65),noseY-.32,.38,.34,'#3c5b2f');
   }
-  if(!t.sleep&&!tuckedHead&&p.toward>=-.13&&!headInFront)
-    drawSideHead3D(t,p);
+  // Non-resting heads are drawn in the foreground after both legs.
+  // No intermediate layer is needed for oblique swimming angles.
   if(t.sleep){
     // Two tucked paws just peep out from under the rim; no long flippers.
     ell(-r*.49,4.5,2.0,1.1,'#719d4e');
