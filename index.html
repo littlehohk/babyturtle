@@ -830,6 +830,12 @@ function drawSideDomedShell(r,p){
 }
 function drawSideTurtle3D(t,beat,resting,travel){
   const p=sidePose(t),r=p.shellRadius,fold=sleepBlend(t);
+  if(t.sleep){
+    // The projected head travels INTO the shell during sleep. In a
+    // head-on view the withdrawal also moves it upward behind the
+    // plastron; a changing alpha must never substitute for motion.
+    p.headY-=fold*(1.8+4.9*Math.max(0,p.toward));
+  }
   function drawLegs(near){
     if(fold>=.999)return; // no limbs left outside once fully asleep
     // On land, the upper legs emerge from under the shell rim at each depth.
@@ -880,8 +886,8 @@ function drawSideTurtle3D(t,beat,resting,travel){
   // the rounded rear of the skull and the red ear markings.
   // Keep an ordinary side-profile head, but depth-sort oblique views:
   // approaching -> head on top; retreating -> shell on top.
-  const headInFront=!tuckedHead&&p.toward>=0;
-  const headBehindShell=!tuckedHead&&p.toward<0;
+  const headInFront=!t.sleep&&!tuckedHead&&p.toward>=0;
+  const headBehindShell=!t.sleep&&!tuckedHead&&p.toward<0;
   // At almost directly rear-facing angles the skull is entirely
   // obscured by the carapace; do not draw a ghost chin below its rim.
   const headFullyOccluded=headBehindShell&&p.toward<-.78;
@@ -903,23 +909,22 @@ function drawSideTurtle3D(t,beat,resting,travel){
   // hidden behind the domed shell; frontal turns bring it forward.
   // Sleep: no full head is drawn at all; the nose tip peeks out
   // after the shell. Rest: head is drawn UNDER the shell.
-  if((tuckedHead&&!t.sleep)||
-     (headBehindShell&&!headFullyOccluded)){
-    g.save();if(t.sleep)g.globalAlpha*=1-fold;
+  if(t.sleep){
+    // A solid, fully opaque head moves backward and is occluded by the
+    // shell that we draw immediately afterwards. Only the portion
+    // still physically protruding below/beyond the rim can be seen.
+    // Clip the upper margin so a head-on chin cannot appear through
+    // the top of the carapace as it withdraws.
+    if(p.toward>-.78){
+      g.save();
+      g.beginPath();g.rect(-r-25,-6.08,2*r+50,40);g.clip();
+      drawSideHead3D(t,p);
+      g.restore();
+    }
+  }else if(tuckedHead||(headBehindShell&&!headFullyOccluded)){
     drawSideHead3D(t,p);
-    g.restore();
   }
   drawSideDomedShell(r,p);
-  if(t.sleep&&fold>0&&p.toward>-.2){
-    const noseX=Math.abs(p.c)>.3
-      ?Math.sign(p.c)*(r+1.0)
-      :p.headX;
-    const noseY=Math.abs(p.c)>.3?1.2:6.1;
-    g.save();g.globalAlpha*=fold;
-    ell(noseX,noseY,2.1,1.7,'#8dbb63');
-    ell(noseX+(p.c>=0?.65:-.65),noseY-.32,.38,.34,'#3c5b2f');
-    g.restore();
-  }
   // Far-facing heads are already behind the shell (or fully hidden).
   // Only near-facing heads get the foreground pass after the legs.
   // Near legs retract on the same timeline as the far pair.
@@ -934,11 +939,7 @@ function drawSideTurtle3D(t,beat,resting,travel){
     poly([[-p.c*r*.75,1.6],[-p.c*(r+7),3.5],[-p.c*r*.72,5.1]],'#78a458');
   // Draw the facing head LAST: its round cheeks and chin cover the
   // inboard ends of both front paddles, not vice versa.
-  if(headInFront){
-    g.save();if(t.sleep)g.globalAlpha*=1-fold;
-    drawSideHead3D(t,p);
-    g.restore();
-  }
+  if(headInFront)drawSideHead3D(t,p);
   g.restore();
 }
 function drawSideHead3D(t,p){
@@ -949,7 +950,7 @@ function drawSideHead3D(t,p){
   // Sleeping head/neck relax down toward the flat underside of the shell.
   // Artwork and contact use the same neck-extended face coordinates.
   const hx=p.headX;
-  const hy=t.sleep?p.headY+1.4:p.headY;
+  const hy=p.headY; // no instantaneous 1.4-unit snap when sleep begins
   // Rounded neck continuously emerges from shell, including 45° yaw.
   g.beginPath();
   g.moveTo(p.c*3.8,-3.5);
