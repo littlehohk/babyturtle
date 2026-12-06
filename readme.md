@@ -252,6 +252,12 @@ In Side view, the swimming and walking legs are about twice as thick as before. 
 
 **繁體中文：** 側視模式中，清醒的烏龜在上浮換氣時會繼續划水；呼吸恢復或短暫休息時亦有輕微的呼吸、頭部及四肢動作。長時間潛水後，呼吸恢復可能需要**實際五分鐘或十五分鐘**。畫面會顯示「**呼吸恢復中**」及約略剩餘分鐘數，並用「正在休息」、「正在上浮換氣」和「睡眠中」區分暫時靜止的原因。到達原來的遊動目標後，烏龜會較快選擇下一個目的地，不必無故等候舊的漫游計時。真正睡覺時仍保持閉眼及收起四肢的靜止睡姿。原有生存條件、呼吸恢復時長、遊戲存檔識別碼及語言切換方式不變。
 
+## Gradual head and limb retraction when falling asleep / 入睡時緩慢縮頭及收起四肢
+
+**English:** When the baby turtle begins sleeping at night on the basking platform, its head and all four legs now **retract gradually over approximately 3.6 seconds**, rather than instantly switching to the final sleeping image. Each limb folds back toward its own shoulder/hip, preserving the four-leg anatomy, while the head moves steadily into the shell until only the tip of the snout remains visible. In Side view the body also settles gently down onto its resting surface. The transition uses smooth easing and is shared by Top and Side views. The same transition is used for daytime naps and manually initiated sleep. When the animal is fully asleep, the previous tucked sleeping pose remains unchanged. Old saved games load without losing progress.
+
+**繁體中文：** 紅耳龜寶寶在夜間於平台開始入睡時，**頭部及四肢會在約 3.6 秒內逐漸縮回**，不再突然切換成睡眠姿勢。四肢各自朝肩部、髖部慢慢收起，保持四肢的自然結構；頭部同時逐步縮入龜殼，最後只露出少許鼻尖。側視時，身體亦會緩緩下降至休息位置。俯視及側視模式使用同一套平滑過渡動畫；日間小睡及手動令烏龜入睡時亦會採用此動作。完全入睡後，原有的收肢睡姿不變，舊存檔亦可繼續使用。
+
 ## Sleeping posture and shell geometry / 睡姿與龜殼造型
 
 **English:** During sleep, the turtle no longer paddles. All four legs fold close to the body, with only small tucked tips remaining visible. On land, the flat underside rests directly on the basking shelf; in water, the turtle settles to the aquarium floor and rests there. The head and neck relax slightly into the shell. The closed eyes retain a complete **circular green eye outline**, with a curved closed eyelid inside, following the supplied sleeping references. On waking, normal eye and movement drawings return. In Side view, the shell has a **rounded, domed upper carapace with a straight, flat lower edge and plastron**, rather than an oval bottom. Its length and earlier compact height are retained.
