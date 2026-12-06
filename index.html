@@ -702,6 +702,14 @@ function closedEye(cx,cy,width=3.6){
   g.strokeStyle='#d4e692';g.lineWidth=.85;g.stroke();
   g.restore();
 }
+// Round Top-view head with the same layered, domed appearance as
+// Side view. Keep the forward nose tip near x=25.2 so the existing
+// mouth-to-bloodworm collision geometry remains aligned with artwork.
+function drawTopRoundHead(sleeping){
+  ell(16,0,9.2,9.8,'#749c52');
+  ell(16.3,-.55,8.35,8.8,'#97c168');
+  topFace(sleeping);
+}
 function topFace(sleeping){
   if(sleeping){
     // Eyelid shapes replace the open eyes entirely.
@@ -1080,21 +1088,19 @@ function drawTurtle(now){
       // more of the face as it moves inside; never lower head opacity.
       topNeck(Math.max(0,n));
       g.save();g.translate(shift,0);
-      ell(17,0,8.2,7.2,'#81aa5d');
-      topFace(true);
+      drawTopRoundHead(true);
       g.restore();
       shellTop();
     }else if(restingHead){
       g.save();g.translate(shift,0);
-      ell(17,0,8.2,7.2,'#81aa5d');topFace(false);
+      drawTopRoundHead(false);
       g.restore();
       shellTop();
     }else{
       topNeck(Math.max(0,n));
       shellTop();
       g.save();g.translate(shift,0);
-      ell(17,0,8.2,7.2,'#81aa5d');
-      topFace(false);
+      drawTopRoundHead(false);
       if(t.capture>.25){
         g.strokeStyle='#2b482a';g.lineWidth=1.1;
         g.beginPath();g.moveTo(22,-2);g.lineTo(24,0);g.lineTo(22,2);g.stroke();
