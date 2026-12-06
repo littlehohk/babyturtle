@@ -152,6 +152,16 @@ All four limbs use a broad-shouldered, striped, webbed-paddle shape, with modest
 
 **繁體中文：** 側視模式中的紅耳斑現改為位於**眼睛後方、靠近頸部的位置**，不再靠近鼻端。烏龜向左或向右游泳時，紅耳斑會隨方向正確鏡像；轉向正面時，則自然移至兩頰。繪畫順序亦改為先畫耳斑、再畫眼睛，以保留清晰的眼部輪廓。頭型、四肢層次、活動動畫及存檔均維持不變。
 
+## Direction-sensitive head layering and bubble growth / 頭部遮擋方向及氣泡變大
+
+**English:** Side view now follows the turtle's orientation: when it swims **toward the viewer**, its head is in front of both the carapace and the near limbs. When it swims **away**, the carapace is drawn over its head; from almost directly behind, the head is fully occluded rather than exposing the back of its skull or red ear markings. Resting and sleeping head retraction remain separate behaviours.
+
+In **Top view**, each bubble stays at a **fixed screen position** while its radius increases progressively, then fades and pops at the simulated water surface; a fresh small bubble starts the next cycle. **Side-view** bubbles continue rising across the screen. Existing swimming, walking, feeding, sleeping, and saved progress are unchanged.
+
+**繁體中文：** 側視畫面現在按烏龜的游泳方向決定遮擋次序：當牠**游向觀察者**時，頭部會顯示於龜殼及前方四肢之上；當牠**背向觀察者游走**時，龜殼會遮蓋頭部，從接近正後方觀看更會完全遮住頭部，不再露出後腦或紅耳斑。休息及睡覺時的縮頭姿態維持不變。
+
+**俯視模式**的氣泡現在**固定於畫面原位**，只會逐漸變大，模擬上升至水面後淡出、破裂，再由細小氣泡開始下一循環。**側視模式**的氣泡仍會向上移動。原有游泳、步行、捕食、睡眠及存檔資料不變。
+
 ## Head retraction and four activity-dependent poses / 頭部縮入龜殼及四種活動姿態
 
 **English:** The head is now drawn partly **inside or outside the shell**, with the shell visually covering the tucked portion in both Top and Side views. Transitions between active poses are gradual:
